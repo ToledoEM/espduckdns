@@ -4,6 +4,14 @@
 
 This project is an open-source, standalone Dynamic DNS (DDNS) client for **DuckDNS.org** that runs on an **ESP32** microcontroller. This enhanced version is a complete overhaul, offering a robust, feature-rich, and secure solution to keep your DuckDNS domain pointed to your home's dynamic IP address.
 
+Two firmwares are available: an **Arduino C++** sketch (`firmware/esp32duckdns.ino`) that runs standalone with its own web UI and JSON API, and an **ESPHome** config (`firmware/ESPHome_DuckDNS.yml`) that connects natively to Home Assistant (see [ESPHome Firmware](#esphome-firmware)).
+
+> [!TIP]    
+> **Motivation**
+>
+> Besides the obvious for DDNS, also test and learn ESPHome and integrations with Home Assistance
+> Could all be just a script in cron, or could you just use the add on? **YES** but what is the point of that....
+> 
 
 **Version with NTP and persistent logging**
 *Current Version stable stable with uptime of >month*
@@ -178,6 +186,42 @@ That's it! The ESP32 is now fully configured.
   ]
 }
 ```
+
+---
+
+## ESPHome Firmware
+
+An alternative firmware built with [ESPHome](https://esphome.io) lives in `firmware/ESPHome_DuckDNS.yml` (ESPHome 2026.4.0 or newer, `esp-idf` framework). It talks to Home Assistant through the native ESPHome API and publishes every field of the C++ `/api/status` as an entity.
+
+1. In Home Assistant install the **ESPHome Device Builder** add-on and open it.
+2. Under **Secrets**, add the keys from `firmware/secrets.example.yaml`: WiFi, DuckDNS subdomain and token.
+3. **+ New Device** → name it → **ESP32** → skip install. Then **Edit**, paste `firmware/ESPHome_DuckDNS.yml`, **Save**.
+4. **Install** → **Plug into this computer** for the first flash (Chrome or Edge), **Wirelessly** afterwards.
+5. Add the device to Home Assistant: **Settings › Devices & services**, under **Discovered** click **Add** on **ESP32 DuckDNS (esp32-duckdns)**, then **Submit**. If it is not listed, use **+ Add integration › ESPHome** with host `esp32-duckdns.local` (or its IP), port `6053`.
+6. Open the device page and use **Add to dashboard** for its sensors.
+
+> [!NOTE]
+> ESPHome Device Builder only compiles and flashes. A device shown **Online** there has no entities in Home Assistant until step 5 is done.
+
+The YAML also has a `dashboard_import` pointing to `github://ToledoEM/espduckdns/firmware/ESPHome_DuckDNS.yml@main`, so ESPHome Builder can adopt a running device directly.
+
+Domain, token, update interval and automatic updates are editable from Home Assistant. A **Force DDNS Update** button runs an update on demand.
+
+| `/api/status` field | ESPHome entity |
+| --- | --- |
+| `status` | Last DDNS Status |
+| `last_update` | Last DDNS Update |
+| `next_update` | Next DDNS Update (seconds) |
+| `ip` | IP Address |
+| `rssi` | WiFi Signal |
+| `uptime` | Uptime |
+| `time_synced` | NTP Sync |
+| `ntp_attempts` | NTP Sync Count (successful syncs only) |
+| `ntp_last_sync` | NTP Last Sync |
+| `log[]` newest entry | Last Event Type, Last Event Status, Last Event Error, Last Event Time |
+| `persistent_logging` | Not available; Home Assistant keeps entity history |
+
+See the [docs](https://toledoem.github.io/espduckdns/) for details.
 
 
 ### License

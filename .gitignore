@@ -45,3 +45,4 @@ CLAUDE*.md
 
 # secret
 secrets.yml
+secrets.yaml

@@ -16,13 +16,16 @@
     "davidegironi",
     "DDNS",
     "duckdns",
+    "espduckdns",
     "forcentp",
     "forcesync",
     "Gironi",
+    "reflashing",
     "RSSI",
     "sstaub",
     "testduck",
     "TIMEZONE",
-    "tzapu"
+    "tzapu",
+    "wifi"
   ]
 }

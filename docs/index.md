@@ -2,6 +2,10 @@
 
 Standalone DDNS client for [DuckDNS.org](https://www.duckdns.org) running on an ESP32 microcontroller. No cloud service, no router dependency.
 
+!!! tip "Motivation"
+    Besides the obvious for DDNS, also test and learn ESPHome and integrations with Home Assistance
+    Could all be just a script in cron, or could you just use the add on? **YES** but what is the point of that....
+
 ## Overview
 
 This project keeps your DuckDNS domain pointed at your home's dynamic IP address using an ESP32 as a dedicated, always-on device. Full-featured firmware with web UI, EEPROM persistence, NTP sync, and a JSON API — runs standalone, no Home Assistant required.
@@ -235,6 +239,72 @@ rest_command:
 ```
 
 Replace `DEVICE_IP` with your device's IP address or `testduckNNN.local` hostname.
+
+---
+
+## ESPHome Firmware
+
+An alternative firmware built with [ESPHome](https://esphome.io) lives in `firmware/ESPHome_DuckDNS.yml`. It connects to Home Assistant through the native ESPHome API, so no REST sensors are needed: every field of the C++ `/api/status` is published as an entity.
+
+!!! note
+    Requires **ESPHome 2026.4.0** or newer. The build uses the `esp-idf` framework.
+
+### Install from Home Assistant
+
+1. In Home Assistant go to **Settings › Add-ons** (Apps) and install **ESPHome Device Builder**, then open its web UI.
+2. Click **Secrets** (top right) and add the keys from `firmware/secrets.example.yaml`: `wifi_ssid`, `wifi_password`, `duckdns_domain`, `duckdns_token`.
+3. Click **+ New Device**, give it a name, pick **ESP32**, and skip the install step.
+4. On the new device card click **Edit**, replace the contents with `firmware/ESPHome_DuckDNS.yml`, and **Save**.
+5. Click **Install**. For the first flash, plug the ESP32 into your computer and choose **Plug into this computer** (needs Chrome or Edge). Later updates can use **Wirelessly**.
+6. Add the device to Home Assistant (next section).
+
+### Add the device to Home Assistant
+
+ESPHome Device Builder only compiles and flashes. Showing **Online** there does not mean Home Assistant has the device: entities exist only once the **ESPHome integration** adopts it.
+
+1. Go to **Settings › Devices & services**.
+2. Under **Discovered**, find **ESP32 DuckDNS (esp32-duckdns)** and click **Add**, then **Submit**. No encryption key is asked for, because the YAML uses a plain `api:` block.
+3. If it is not listed, click **+ Add integration › ESPHome** and enter the hostname `esp32-duckdns.local` (or the device IP), port `6053`.
+4. Open the new device page. All sensors are listed there; use **Add to dashboard** to put them on a dashboard.
+
+The **Last Event** and **NTP Last Sync** sensors publish only when an event happens and may show *Unknown* at first. Press **Force DDNS Update** to fill them in.
+
+If WiFi fails, the device opens a fallback AP called `ESP32-DuckDNS Fallback` with a captive portal.
+
+### Adopt in ESPHome Builder
+
+The YAML has a `dashboard_import` block, so ESPHome Builder can adopt a device running it and pull the config from `github://ToledoEM/espduckdns/firmware/ESPHome_DuckDNS.yml@main`. Your local file then only holds your own name, WiFi and secrets on top of the shared package.
+
+### Runtime configuration
+
+These entities can be changed from Home Assistant without reflashing:
+
+| Entity | Purpose |
+| --- | --- |
+| DuckDNS Domain | Subdomain to update |
+| DuckDNS Token | DuckDNS token |
+| Update Interval | Minutes between automatic updates (1–1440) |
+| Automatic Updates | Enable or disable the periodic update |
+| Force DDNS Update | Run an update now |
+| Restart | Reboot the device |
+
+### Entities vs `/api/status`
+
+| `/api/status` field | ESPHome entity |
+| --- | --- |
+| `status` | Last DDNS Status |
+| `last_update` | Last DDNS Update |
+| `next_update` | Next DDNS Update (seconds) |
+| `ip` | IP Address |
+| `rssi` | WiFi Signal |
+| `uptime` | Uptime |
+| `time_synced` | NTP Sync |
+| `ntp_attempts` | NTP Sync Count (successful syncs; ESPHome does not report failed attempts) |
+| `ntp_last_sync` | NTP Last Sync (timestamp) |
+| `log[]` newest entry | Last Event Type (`DDNS` / `NTP` / `SYS`), Last Event Status (`success` / `fail`), Last Event Error, Last Event Time |
+| `persistent_logging` | Not available. Home Assistant keeps the history of every entity |
+
+The ESPHome build also reports DDNS Failure Count, DDNS Sync, Free Heap, Reset Reason and Device Info. It reboots itself if free heap drops below 8 KB.
 
 ---
 
